@@ -147,7 +147,7 @@ Grundlage entstehen aus denselben Tickets die vier Dokument-Generatoren
 `webapp/ticket_cockpit.html` ist eine eigenständige Single-Page-App (kein
 Server, kein Build-Schritt) mit ausklappbarer Navigationsleiste und
 folgenden Bereichen. Die Überschrift zeigt neben dem App-Namen ein
-Versions-Badge (`APP_VERSION` in der `<script>`, aktuell "v2.196.0"), das bei
+Versions-Badge (`APP_VERSION` in der `<script>`, aktuell "v2.197.0"), das bei
 jeder für Nutzer sichtbaren Funktionserweiterung erhöht wird, damit sich
 auf einen Blick erkennen lässt, ob eine aktuelle Version geöffnet ist.
 Alle Löschbestätigungen (Einstellungen, Dateiverwaltung, Bilder) laufen
@@ -2030,6 +2030,13 @@ RAG-Kontext anreichern").
   der gewählten Quelldatei) und neue Zusammenführung (bereinigter Master-Text inkl.
   lesbarer Bild-Hinweise) stehen für das zuletzt zusammengeführte Dokument nebeneinander
   zum Vergleich.
+
+- **Korrektur: automatische Ergänzung durch Claude nach Fehlern (v2.197.0)**: Bisher wurden Einträge schon vor der
+  Anfrage als „von Claude gesehen“ markiert – schlug die Anfrage fehl (z. B. Anfragelimit) oder war die Antwort
+  unlesbar, wurden diese Begriffe danach nie mehr automatisch ergänzt. Jetzt erst nach einer lesbaren Antwort; ein
+  Fehler lässt die Einträge offen für den nächsten Durchgang, nach 3 unlesbaren Antworten fragt die App für diese
+  Einträge nicht mehr automatisch („KI-Vorschläge“ von Hand geht weiterhin). Gefunden bei der Durchsicht der Versionen
+  v2.186–v2.196. Test: `lexikon_ai_retry_test.js` (4 Prüfungen, schlägt mit v2.196 fehl, besteht mit v2.197).
 
 - **Markt als eigene Achse wie Sparte (v2.196.0)**: (1) Neue Stammdaten-Kategorie **„Markt“** (Einstellungen → Labels)
   mit den Vorgaben Deutschland, Österreich, Schweiz – frei änderbar und erweiterbar; ältere Sitzungen bekommen die

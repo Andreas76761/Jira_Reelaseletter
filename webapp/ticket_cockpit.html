@@ -6774,7 +6774,7 @@
   // Einfache, manuell gepflegte App-Version: wird bei jeder für Nutzer
   // sichtbaren Funktionserweiterung erhöht, damit in der Überschrift auf
   // einen Blick erkennbar ist, ob eine aktuelle Version geöffnet ist.
-  var APP_VERSION = "2.196.0";
+  var APP_VERSION = "2.197.0";
 
   /* ============ Teil 1: Parser + Bereinigung (Port von src/jira_releaseletter/*.py) ============ */
 
@@ -38227,10 +38227,12 @@
       if (opts.auto) targets = targets.slice(0, LEX_AI_BATCH * LEX_AI_AUTO_BATCHES);
       for (var i = 0; i < targets.length; i += LEX_AI_BATCH) {
         var batch = targets.slice(i, i + LEX_AI_BATCH);
-        batch.forEach(function (e) { e.lexAiTried = when; });
         var res = await sampleApi(lexAiFillPrompt(kind, batch), { modelTier: "default", cache: false });
         var obj = rlParseJsonObject(res && res.text);
-        if (!obj) { failed++; continue; }
+        // v2.197: erst nach einer lesbaren Antwort als „von Claude gesehen“ markieren – ein Fehler (z. B. Anfragelimit) wirft
+        // hier und laesst die Eintraege offen fuer den naechsten Durchgang; nach 3 unlesbaren Antworten nicht mehr automatisch
+        if (!obj) { failed++; batch.forEach(function (e) { e.lexAiFails = (e.lexAiFails || 0) + 1; if (e.lexAiFails >= 3) e.lexAiTried = when; }); continue; }
+        batch.forEach(function (e) { e.lexAiTried = when; delete e.lexAiFails; });
         var byKey = {};
         Object.keys(obj).forEach(function (k) { byKey[k.trim().toLowerCase()] = obj[k]; });
         batch.forEach(function (e) {
