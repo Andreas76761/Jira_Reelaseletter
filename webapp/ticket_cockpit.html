@@ -286,6 +286,9 @@
   /* v2.186: FINAL-Ablaufleiste links (vertikaler Prozess mit den Daten je Schritt) */
   .final-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 20px; align-items: start; }
   .final-main { min-width: 0; }
+  /* v2.198: lange Beschriftungen im schmaleren Inhaltsbereich (neben der Ablaufleiste) umbrechen statt die Seite zu verbreitern */
+  .final-main .checkbox-label { white-space: normal; max-width: 100%; }
+  .final-main .checkbox-label input { flex: none; }
   .final-flow { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 12px 8px; }
   .final-flow h3 { margin: 0 0 2px; font-size: 14px; }
   .final-flow-sub { margin: 0 0 10px; font-size: 12px; color: var(--text-muted); }
@@ -6774,7 +6777,7 @@
   // Einfache, manuell gepflegte App-Version: wird bei jeder für Nutzer
   // sichtbaren Funktionserweiterung erhöht, damit in der Überschrift auf
   // einen Blick erkennbar ist, ob eine aktuelle Version geöffnet ist.
-  var APP_VERSION = "2.197.0";
+  var APP_VERSION = "2.198.0";
 
   /* ============ Teil 1: Parser + Bereinigung (Port von src/jira_releaseletter/*.py) ============ */
 
