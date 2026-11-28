@@ -210,8 +210,8 @@ def cmd_build_webapp(args: argparse.Namespace) -> int:
             "Testdashboard in der App bleibt leer, bis 'node run-all.js' einmal gelaufen ist."
         )
     print(
-        "Hinweis: Lokal geöffnet funktionieren Ansicht/Suche/Filter; Downloads "
-        "(einzelnes Ticket/ZIP) benötigen die Claude-Artifact-Laufzeit."
+        "Hinweis: Lokal geöffnet funktionieren Ansicht, Suche, Filter und Downloads "
+        "(Browser-Download als Fallback, wenn keine Claude-Artifact-Laufzeit vorhanden ist)."
     )
     return 0
 

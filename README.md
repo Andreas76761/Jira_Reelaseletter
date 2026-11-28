@@ -1577,10 +1577,12 @@ jira-releaseletter build-webapp
 ```
 
 Erzeugt `webapp/ticket_cockpit.build.html`. Lokal im Browser geöffnet
-funktionieren Ansicht/Suche/Filter; der Datei-Download (ZIP/Markdown)
-benötigt die Claude-Artifact-Laufzeit (`window.claude`-API) und
-funktioniert nur, wenn die Datei über Claude als Artifact veröffentlicht
-wurde – lokal geöffnet zeigt der Button eine entsprechende Meldung.
+funktionieren Ansicht, Suche, Filter und alle Exporte. Ist die
+Claude-Artifact-Laufzeit (`window.claude`-API, "downloads"-Capability)
+vorhanden, läuft der Download über deren Speichern-Dialog. Fehlt sie, fällt
+die App auf einen normalen Browser-Download (Blob + `<a download>`) zurück.
+Einzige Einschränkung: In einem eingebetteten `<iframe>` ohne
+`allow-downloads` kann der Browser den Download blockieren.
 
 **Eingebettete Ausgangsdaten:** `data/tickets.json` ist bewusst leer
 (`[]`) – die veröffentlichte App startet mit **0 eingebetteten
