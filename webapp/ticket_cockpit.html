@@ -6777,7 +6777,7 @@
   // Einfache, manuell gepflegte App-Version: wird bei jeder für Nutzer
   // sichtbaren Funktionserweiterung erhöht, damit in der Überschrift auf
   // einen Blick erkennbar ist, ob eine aktuelle Version geöffnet ist.
-  var APP_VERSION = "2.198.0";
+  var APP_VERSION = "2.199.0";
 
   /* ============ Teil 1: Parser + Bereinigung (Port von src/jira_releaseletter/*.py) ============ */
 
@@ -15830,8 +15830,18 @@
     return v.length === 1 ? [v[0].trim()] : [];
   }
   function ticketMarktTags(t) { return ticketTagsFromValues(t, marktValues()); }
-  function ticketMatchesMarktFilter(t) {
+  // v2.199: ein gewaehlter Markt, der nicht mehr in den Stammdaten steht, wuerde alle Tickets ausfiltern (ohne sichtbare
+  // Auswahl) – dann gilt wieder „Alle Märkte“
+  function marktFilterCheck() {
     var f = app.activeMarktFilter || [];
+    if (f.length && !marktValues().some(function (v) { return v.toLowerCase() === String(f[0]).toLowerCase(); })) {
+      addLog("Markt-Filter „" + f[0] + "“ aufgehoben – der Markt steht nicht mehr in den Stammdaten.");
+      app.activeMarktFilter = [];
+    }
+    return app.activeMarktFilter || [];
+  }
+  function ticketMatchesMarktFilter(t) {
+    var f = app.activeMarktFilter || []; // geprueft einmal je Durchgang in scopedTickets (marktFilterCheck)
     return !f.length || ticketMarktTags(t).some(function (v) { return v.toLowerCase() === f[0].toLowerCase(); });
   }
   function ticketRoleTags(t) { return ticketTagsFromValues(t, ROLE_FILTER_VALUES); }
@@ -15842,7 +15852,7 @@
     return !app.activeRoleFilter.length || ticketRoleTags(t).some(function (v) { return app.activeRoleFilter.indexOf(v) !== -1; });
   }
   function hasActiveScopeFilter() {
-    return hasActiveScope() || app.activeSparteFilter.length > 0 || app.activeRoleFilter.length > 0 || (app.activeMarktFilter || []).length > 0;
+    return hasActiveScope() || app.activeSparteFilter.length > 0 || app.activeRoleFilter.length > 0 || marktFilterCheck().length > 0;
   }
   function scopedTickets() {
     var base = app.tickets;
@@ -15857,7 +15867,7 @@
       });
       base = app.tickets.filter(function (t) { return keys[t.key]; });
     }
-    if (!app.activeSparteFilter.length && !app.activeRoleFilter.length && !(app.activeMarktFilter || []).length) return base;
+    if (!app.activeSparteFilter.length && !app.activeRoleFilter.length && !marktFilterCheck().length) return base;
     return base.filter(function (t) { return ticketMatchesSparteFilter(t) && ticketMatchesMarktFilter(t) && ticketMatchesRoleFilter(t); });
   }
 
@@ -17265,7 +17275,7 @@
           '<input type="radio" name="' + groupName + '-sparte" value="sparte:' + escapeHtml(o.value) + '"' + (on ? " checked" : "") + '><span>' + escapeHtml(o.label) + "</span></label>";
       }).join("") + "</div>";
     // v2.196: Markt als Einfachauswahl „Alle Märkte“ (voreingestellt) / Werte aus den Stammdaten
-    var mv = marktValues(), mf = app.activeMarktFilter || [];
+    var mv = marktValues(), mf = marktFilterCheck();
     var marktRow = mv.length ? '<div class="step-file-option-row" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:4px;">' +
       '<span style="font-weight:600;">Markt:</span>' +
       [{ value: "", label: MARKT_ALL_LABEL }].concat(mv.map(function (v) { return { value: v, label: v }; })).map(function (o) {
@@ -29361,6 +29371,9 @@
   }
   // v2.186: im finalen Dokument mit Bildern steht eine Abbildung fuer die Zeile "[Bild]" (sonst wuerde ihre Unterschrift als Text gesucht)
   function finalReserveRangeText(range) {
+    // v2.199: Auswahl liegt ganz in einer Abbildung (z. B. nur ein Wort der Bildunterschrift) -> das Bild selbst
+    var anc = range.commonAncestorContainer, ancEl = anc && (anc.nodeType === 1 ? anc : anc.parentNode);
+    if (ancEl && ancEl.closest && ancEl.closest("figure")) return "\n[Bild]\n";
     var frag = range.cloneContents();
     var figs = frag.querySelectorAll ? frag.querySelectorAll("figure") : [];
     if (!figs.length) return range.toString();
@@ -32547,7 +32560,12 @@
     if (!a) return "";
     var exact = titles.filter(function (t) { return t.toLowerCase() === a; })[0];
     if (exact) return exact;
-    return titles.filter(function (t) { var l = t.toLowerCase(); return l.indexOf(a) !== -1 || a.indexOf(l) !== -1; })[0] || "";
+    // v2.199: ohne Nummerierung vergleichen; Teiltreffer nur, wenn genau EIN Kapitel passt (sonst kein Vorschlag statt eines falschen)
+    var na = rulesNormTitle(a);
+    var norm = titles.filter(function (t) { return na && rulesNormTitle(t) === na; });
+    if (norm.length === 1) return norm[0];
+    var part = titles.filter(function (t) { var l = rulesNormTitle(t) || t.toLowerCase(); return na.length >= 4 && l.length >= 4 && (l.indexOf(na) !== -1 || na.indexOf(l) !== -1); });
+    return part.length === 1 ? part[0] : "";
   }
   var finalAssignAbort = null;
   function setFinalAssignBusy(busy) {
@@ -37892,13 +37910,21 @@
     if (kind === "syn" && entry.lexAddedSynonyms) keys = keys.concat(entry.lexAddedSynonyms.map(lexKey));
     keys.forEach(function (k) { if (k && st.ignored[kind].indexOf(k) === -1) st.ignored[kind].push(k); });
   }
+  // v2.199: je Dokument ein Text – dasselbe FINAL-Kapitel (Handbuch-Datei und daraus erzeugter Stand) zaehlt nur einmal,
+  // sonst gilt ein Begriff aus einem einzigen Kapitel schon als „in 2 Texten“ gefunden
   function lexContentTexts() {
-    var out = [];
-    (app.tickets || []).forEach(function (t) { var x = [t.summary, t.description].filter(Boolean).join("\n"); if (x) out.push({ src: "Tickets", text: x }); });
-    ((app.final && app.final.manuals) || []).forEach(function (m) { (m.chapters || []).forEach(function (c) { var x = String(c.cleanText || c.fullText || ""); if (x.trim()) out.push({ src: "FINAL", text: x }); }); });
-    try { rulesCollectTargets().forEach(function (t) { if (t.text && String(t.text).trim()) out.push({ src: t.register, text: String(t.text) }); }); } catch (e) { /* Register noch nicht bereit */ }
-    (app.rovoEntries || []).forEach(function (e) { var x = [e.chatText, e.answerText].filter(Boolean).join("\n"); if (x) out.push({ src: "ROVO", text: x }); });
-    return out;
+    var byKey = {}, order = [];
+    function add(key, src, text) {
+      text = String(text || "");
+      if (!text.trim()) return;
+      if (!byKey[key]) { byKey[key] = { src: src, text: text }; order.push(key); }
+      else if (byKey[key].text.indexOf(text) === -1) byKey[key].text += "\n" + text;
+    }
+    (app.tickets || []).forEach(function (t, i) { add("T|" + (t.key || i), "Tickets", [t.summary, t.description].filter(Boolean).join("\n")); });
+    ((app.final && app.final.manuals) || []).forEach(function (m) { (m.chapters || []).forEach(function (c) { add("FINAL|" + String(c.title || "").trim().toLowerCase(), "FINAL", c.cleanText || c.fullText || ""); }); });
+    try { rulesCollectTargets().forEach(function (t, i) { add(t.register === "FINAL" ? "FINAL|" + String(t.chapter || "").trim().toLowerCase() : t.register + "|" + (t.doc || "") + "|" + (t.chapter || i), t.register, t.text); }); } catch (e) { /* Register noch nicht bereit */ }
+    (app.rovoEntries || []).forEach(function (e, i) { add("R|" + (e.id || i), "ROVO", [e.chatText, e.answerText].filter(Boolean).join("\n")); });
+    return order.map(function (k) { return byKey[k]; });
   }
   function lexFingerprint(texts) { var n = 0; texts.forEach(function (t) { n += t.text.length; }); return texts.length + ":" + n; }
   function lexSrcLabel(srcCount) {
@@ -37968,8 +37994,11 @@
         }
         // Glossar: lange Hauptwoerter (gross geschrieben, nicht komplett in Grossbuchstaben); am Satz-/Zeilenanfang ist
         // jedes Wort gross – dort zaehlt ein Vorkommen nicht (sonst landen „Tatsächlich“, „Anschließend“ … im Glossar)
-        var plain = w.replace(/-/g, ""), before = text.slice(Math.max(0, at - 3), at).replace(/[\s„"'(\[*#\-–]+$/, "");
-        var sentenceStart = !before || /[.!?:;\n]$/.test(before) || at === 0;
+        // v2.199: ueber beliebig viel Leerraum zurueckschauen (vorher nur 3 Zeichen – nach mehreren Leerzeichen galt jedes Wort
+        // als Satzanfang); ein Zeilenumbruch davor zaehlt als Satz-/Zeilenanfang
+        var plain = w.replace(/-/g, ""), back = text.slice(Math.max(0, at - 60), at), gapM = /[\s„"'(\[*#\-–•]*$/.exec(back), gap = gapM ? gapM[0] : "";
+        var prevText = back.slice(0, back.length - gap.length);
+        var sentenceStart = at - gap.length <= 0 || /\n/.test(gap) || /[.!?:;]$/.test(prevText);
         if (!sentenceStart && /^[A-ZÄÖÜ]/.test(w) && /[a-zäöüß]/.test(w) && (plain.length >= 10 || (w.indexOf("-") !== -1 && plain.length >= 7)) && !GL_STOPWORDS[w.toLowerCase()] && !LEX_GLOSS_STOP[w.toLowerCase()]) {
           if (!seenG[w]) { seenG[w] = 1; var eg = gloss[w] = gloss[w] || { n: 0, src: {} }; eg.n++; eg.src[t.src] = (eg.src[t.src] || 0) + 1; }
         }

@@ -147,7 +147,7 @@ Grundlage entstehen aus denselben Tickets die vier Dokument-Generatoren
 `webapp/ticket_cockpit.html` ist eine eigenständige Single-Page-App (kein
 Server, kein Build-Schritt) mit ausklappbarer Navigationsleiste und
 folgenden Bereichen. Die Überschrift zeigt neben dem App-Namen ein
-Versions-Badge (`APP_VERSION` in der `<script>`, aktuell "v2.198.0"), das bei
+Versions-Badge (`APP_VERSION` in der `<script>`, aktuell "v2.199.0"), das bei
 jeder für Nutzer sichtbaren Funktionserweiterung erhöht wird, damit sich
 auf einen Blick erkennen lässt, ob eine aktuelle Version geöffnet ist.
 Alle Löschbestätigungen (Einstellungen, Dateiverwaltung, Bilder) laufen
@@ -2030,6 +2030,17 @@ RAG-Kontext anreichern").
   der gewählten Quelldatei) und neue Zusammenführung (bereinigter Master-Text inkl.
   lesbarer Bild-Hinweise) stehen für das zuletzt zusammengeführte Dokument nebeneinander
   zum Vergleich.
+
+- **Korrekturen aus dem Code-Review v2.186–v2.198 (v2.199.0)**: (1) Die automatische Begriffs-Erweiterung zählte jedes
+  FINAL-Kapitel doppelt, sobald ein Stand existierte (Handbuch-Datei + Stand) – ein einmal erwähntes Kürzel galt als „in
+  2 Texten“ gefunden. Jetzt zählt jedes Kapitel einmal. (2) Ein Markt-Filter auf einen Markt, der aus den Stammdaten
+  gelöscht wurde, filterte unsichtbar alle Tickets aus; jetzt wird er aufgehoben („Alle Märkte“) und im Protokoll
+  vermerkt. (3) Claudes Kapitel-Antwort bei der Bild-Zuordnung (FINAL Schritt 5, auch Screens) wird nur noch exakt, ohne
+  Nummerierung oder als eindeutiger Teiltreffer übernommen – eine mehrdeutige Antwort ergibt keinen Vorschlag statt eines
+  falschen. (4) Glossar: Wörter nach mehreren Leerzeichen/Tabs wurden fälschlich als Satzanfang übergangen; ein Wort
+  direkt nach einem Zeilenumbruch gilt jetzt als Zeilenanfang. (5) Wer in Schritt 7 nur einen Teil einer
+  Bildunterschrift markiert, merkt jetzt das Bild für „Intern“/„In Planung“ vor (vorher „nicht gefunden“). Test:
+  `review_fixes_v199_test.js` (11 Prüfungen; mit v2.198 schlagen 6 davon fehl).
 
 - **FINAL auf dem Desktop ohne seitliches Scrollen (v2.198.0)**: Seit der Ablaufleiste (v2.186) ist der Inhaltsbereich
   von FINAL schmaler; die lange Beschriftung „Verbesserungen ohne Agent direkt als interne Vermerke …“ (Schritt 6) brach
