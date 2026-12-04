@@ -50,8 +50,8 @@ const STAGES = [
   const stages = Array.from(doc.querySelectorAll(".nav-stage")).map((s) => s.textContent.replace(/[\d/\s]+$/, "").trim());
   check("9 Stufen nummeriert in der vorgegebenen Reihenfolge", JSON.stringify(stages) === JSON.stringify(STAGES.map((s, i) => (i + 1) + s[0])));
   const order = Array.from(doc.querySelectorAll("#nav-list .nav-item")).map((b) => b.getAttribute("data-view"));
-  const expected = ["dashboard"].concat(...STAGES.map((s) => s[1]), ["einstellungen"]);
-  check("Register nach Stufen geordnet (Dashboard oben, Einstellungen unten), keines verloren", JSON.stringify(order) === JSON.stringify(expected));
+  const expected = ["dashboard", "todo"].concat(...STAGES.map((s) => s[1]), ["einstellungen"]);
+  check("Register nach Stufen geordnet (Dashboard und To-do oben, Einstellungen unten), keines verloren", JSON.stringify(order) === JSON.stringify(expected));
   check("Bisherige Zähler bleiben (Änderungen, Listen, fällige Mitteilungen)", !!$("nav-badge-changes") && !!$("nav-badge-lists") && !!$("nav-badge-notes"));
   const news = Array.from(doc.querySelectorAll(".nav-new")).map((n) => n.closest(".nav-item").getAttribute("data-view"));
   check("Eintragstext bleibt der reine Registername (Zahl und „Neu“ nur per CSS)", doc.querySelector('.nav-item[data-view="bilder"]').textContent.trim() === "Bilder" && doc.querySelector('.nav-item[data-view="edito"]').textContent.trim() === "Editor");

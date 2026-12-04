@@ -147,7 +147,7 @@ Grundlage entstehen aus denselben Tickets die vier Dokument-Generatoren
 `webapp/ticket_cockpit.html` ist eine eigenständige Single-Page-App (kein
 Server, kein Build-Schritt) mit ausklappbarer Navigationsleiste und
 folgenden Bereichen. Die Überschrift zeigt neben dem App-Namen ein
-Versions-Badge (`APP_VERSION` in der `<script>`, aktuell "v2.199.0"), das bei
+Versions-Badge (`APP_VERSION` in der `<script>`, aktuell "v2.200.0"), das bei
 jeder für Nutzer sichtbaren Funktionserweiterung erhöht wird, damit sich
 auf einen Blick erkennen lässt, ob eine aktuelle Version geöffnet ist.
 Alle Löschbestätigungen (Einstellungen, Dateiverwaltung, Bilder) laufen
@@ -2030,6 +2030,18 @@ RAG-Kontext anreichern").
   der gewählten Quelldatei) und neue Zusammenführung (bereinigter Master-Text inkl.
   lesbarer Bild-Hinweise) stehen für das zuletzt zusammengeführte Dokument nebeneinander
   zum Vergleich.
+
+- **Register „To-do“ – offene Aufgaben und Aktivitätenliste (v2.200.0)**: Neues Register direkt unter Dashboard
+  (Übersicht). Die Tabelle zeigt je Eintrag Status (offen / in Arbeit / erledigt / zurückgestellt), Aufgabe mit
+  Beschreibung, Kategorie, Zuständigkeit, Erstellt-, Fällig- und Erledigt-Datum. Die Ansicht „Offen + in Arbeit“ listet
+  die Aufgaben zum Abarbeiten (in Arbeit zuerst, dann nach Fälligkeit); die „Aktivitätenliste“ zeigt die erledigten
+  Einträge, neueste zuerst; außerdem „Zurückgestellt“ und „Alle“ sowie ein Filter nach Zuständigkeit. Status und
+  Fälligkeit werden direkt in der Tabelle geändert – „erledigt“ setzt das Erledigt-Datum, wieder offen löscht es; jeder
+  Statuswechsel steht im Protokoll. Überfällige Aufgaben sind rot markiert und oben gezählt. Aufgaben anlegen, bearbeiten
+  und (nach Rückfrage) löschen; die Navigation zeigt die Anzahl nicht erledigter Aufgaben. Vorbelegt mit den offenen
+  Punkten (Praxistest, Office-Prüfung, Qualität der Claude-Vorschläge, Entscheidungen Markt in Gliederungs-Versionen und
+  Bilder an Claude, Vorschaubild) und den erledigten Entwicklungsschritten v2.186–v2.199. Wird mit der Sitzung gespeichert
+  (Dashboard-Speicher: 25 Register). `todo_register_test.js` (31 Prüfungen).
 
 - **Korrekturen aus dem Code-Review v2.186–v2.198 (v2.199.0)**: (1) Die automatische Begriffs-Erweiterung zählte jedes
   FINAL-Kapitel doppelt, sobald ein Stand existierte (Handbuch-Datei + Stand) – ein einmal erwähntes Kürzel galt als „in

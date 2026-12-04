@@ -124,6 +124,23 @@
   .nav-lexnew { font-size: 9.5px; font-weight: 800; color: #fff; background: var(--accent); border-radius: 100px; padding: 1px 6px; }
   .nav-lexnew::before { content: attr(data-n); }
   .lex-auto-panel { padding: 14px 16px; margin-bottom: 14px; }
+  /* v2.200: Register To-do */
+  .todo-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+  .todo-chip { border: 1px solid var(--border); border-radius: 100px; padding: 4px 12px; font-size: 12.5px; background: var(--surface); }
+  .todo-chip b { font-family: "IBM Plex Mono", monospace; margin-right: 4px; }
+  #todo-table td { vertical-align: top; }
+  #todo-table .todo-detail { font-size: 12px; color: var(--text-muted); margin-top: 2px; white-space: pre-wrap; }
+  #todo-table tr.todo-done .todo-title { text-decoration: line-through; color: var(--text-muted); }
+  #todo-table tr.todo-overdue td:nth-child(6) { color: var(--blocked); font-weight: 600; }
+  #todo-table select { width: 112px; min-width: 0; padding: 5px 6px; font-size: 12.5px; }
+  #todo-table input[type="date"] { width: 132px; min-width: 0; padding: 4px 6px; font-size: 12.5px; }
+  #todo-table th, #todo-table td { padding-left: 8px; padding-right: 8px; }
+  #todo-table { table-layout: fixed; width: 100%; min-width: 900px; }
+  #todo-table th:nth-child(1) { width: 128px; } #todo-table th:nth-child(3) { width: 110px; } #todo-table th:nth-child(4) { width: 84px; }
+  #todo-table th:nth-child(5), #todo-table th:nth-child(7) { width: 92px; } #todo-table th:nth-child(6) { width: 142px; } #todo-table th:nth-child(8) { width: 98px; }
+  #todo-table td { overflow-wrap: break-word; white-space: normal; }
+  #todo-table td:nth-child(5), #todo-table td:nth-child(7) { white-space: nowrap; }
+  #todo-table .final-row-actions { flex-direction: column; align-items: stretch; gap: 4px; }
   /* v2.193: Blätterfunktion für Glossar, Synonyme, Abkürzungen */
   .lex-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 4px; font-size: 12.5px; color: var(--text-muted); }
   .lex-pager .btn { min-width: 32px; justify-content: center; }
@@ -993,6 +1010,7 @@
     </div>
     <ul class="nav-list" id="nav-list">
       <li><button class="nav-item" data-view="dashboard" type="button">Dashboard</button></li>
+      <li><button class="nav-item" data-view="todo" type="button">To-do</button></li>
       <li><button class="nav-item" data-view="ticketgraph" type="button">Ticket Graph</button></li>
       <li><button class="nav-item" data-view="trend" type="button">Trend</button></li>
       <li><button class="nav-item" data-view="dataquality" type="button">Datenqualität</button></li>
@@ -4134,6 +4152,43 @@
         </div>
       </section>
 
+      <!-- ================= To-do ================= -->
+      <section class="view-panel" data-view-panel="todo" hidden>
+        <div class="view-head"><h2>To-do</h2><p class="desc">Offene Aufgaben zum Abarbeiten und die Aktivitätenliste (was wann erledigt wurde) – mit Status, Kategorie, Zuständigkeit, Erstellt-, Fällig- und Erledigt-Datum. Neue Aufgaben unten anlegen; Status, Fälligkeit und Zuständigkeit direkt in der Tabelle ändern („erledigt“ setzt das Erledigt-Datum). Wird mit der Sitzung gespeichert.</p></div>
+        <div class="panel" style="padding:18px;">
+          <div class="todo-chips" id="todo-chips"></div>
+          <div class="controls" style="flex-wrap:wrap;">
+            <div><label for="todo-filter-select">Anzeigen</label><select id="todo-filter-select" aria-label="Aufgaben filtern">
+              <option value="open">Offen + in Arbeit (zum Abarbeiten)</option>
+              <option value="all">Alle</option>
+              <option value="done">Aktivitätenliste (erledigt)</option>
+              <option value="later">Zurückgestellt</option>
+            </select></div>
+            <div><label for="todo-owner-filter">Zuständig</label><select id="todo-owner-filter" aria-label="Zuständigkeit filtern"><option value="">alle</option></select></div>
+            <span class="step-note" id="todo-count-note" style="margin:0;"></span>
+          </div>
+          <div class="table-wrap" style="margin-top:8px;">
+            <table class="simple-table" id="todo-table">
+              <thead><tr><th>Status</th><th>Aufgabe / Aktivität</th><th>Kategorie</th><th>Zuständig</th><th>Erstellt</th><th>Fällig</th><th>Erledigt am</th><th></th></tr></thead>
+              <tbody id="todo-tbody"></tbody>
+            </table>
+            <div class="empty-hint" id="todo-empty">Keine Einträge in dieser Ansicht.</div>
+          </div>
+          <section style="margin-top:16px;">
+            <p class="section-label" id="todo-form-label">Neue Aufgabe</p>
+            <div class="controls" style="flex-wrap:wrap; align-items:flex-end;">
+              <div style="flex:1 1 280px;"><label for="todo-title-input">Aufgabe</label><input class="text-input" id="todo-title-input" type="text" placeholder="z. B. Word-Ausgabe in Office prüfen"></div>
+              <div><label for="todo-category-select">Kategorie</label><select id="todo-category-select"></select></div>
+              <div><label for="todo-owner-input">Zuständig</label><input class="text-input" id="todo-owner-input" type="text" list="todo-owner-list" placeholder="z. B. Du"><datalist id="todo-owner-list"></datalist></div>
+              <div><label for="todo-due-input">Fällig</label><input class="text-input" id="todo-due-input" type="date"></div>
+            </div>
+            <label for="todo-detail-input" style="margin-top:8px;">Beschreibung (optional)</label>
+            <textarea id="todo-detail-input" rows="2"></textarea>
+            <div class="controls" style="margin-top:8px;"><button class="btn primary" id="todo-add-btn" type="button">Aufgabe hinzufügen</button><button class="btn ghost" id="todo-cancel-btn" type="button" hidden>Abbrechen</button><span class="step-note" id="todo-note" style="margin:0;"></span></div>
+          </section>
+        </div>
+      </section>
+
       <!-- ================= Infobox ================= -->
       <section class="view-panel" data-view-panel="infobox" hidden>
         <div class="view-head"><h2>Infobox</h2></div>
@@ -6777,7 +6832,7 @@
   // Einfache, manuell gepflegte App-Version: wird bei jeder für Nutzer
   // sichtbaren Funktionserweiterung erhöht, damit in der Überschrift auf
   // einen Blick erkennbar ist, ob eine aktuelle Version geöffnet ist.
-  var APP_VERSION = "2.199.0";
+  var APP_VERSION = "2.200.0";
 
   /* ============ Teil 1: Parser + Bereinigung (Port von src/jira_releaseletter/*.py) ============ */
 
@@ -8433,7 +8488,7 @@
     "rovo-tables-count", "rovo-tables-list", "rovo-tables-empty",
     "edito-rules-note", "subchapter-rules-note",
     "rules-scope-select", "rules-scope-custom-wrap", "rules-scope-custom", "rules-kind-select", "rules-value-input", "rules-add-btn", "rules-add-note",
-    "rules-export-btn", "rules-import-input", "rules-io-note", "rules-form-label", "rules-edit-cancel-btn", "lex-auto-gloss", "lex-auto-syn", "lex-auto-abbrev", "rules-replace-wrap", "rules-replace-input",
+    "rules-export-btn", "rules-import-input", "rules-io-note", "todo-chips", "todo-filter-select", "todo-owner-filter", "todo-count-note", "todo-table", "todo-tbody", "todo-empty", "todo-form-label", "todo-title-input", "todo-category-select", "todo-owner-input", "todo-owner-list", "todo-due-input", "todo-detail-input", "todo-add-btn", "todo-cancel-btn", "todo-note", "rules-form-label", "rules-edit-cancel-btn", "lex-auto-gloss", "lex-auto-syn", "lex-auto-abbrev", "rules-replace-wrap", "rules-replace-input",
     "rules-count", "rules-table-wrap", "rules-tbody", "rules-empty", "rules-check-btn", "rules-check-status", "rules-result-wrap", "rules-result-tbody",
     "bildband-table", "bildband-tbody", "bildband-empty",
     "edito-version-select", "edito-chapters-section", "edito-chapters-count",
@@ -8510,6 +8565,8 @@
     rovoTables: [],
     // v2.176: Regelwerk – { items: [{ id, scope ("" = allgemein, sonst Kapiteltitel), kind (ai|forbid|require|maxWords), value, active }], nextId, lastCheck }
     rules: { items: [], nextId: 1, lastCheck: null },
+    // v2.200: Register To-do – Aufgaben und Aktivitätenliste
+    todos: null,
     // EDITO: neue Fassung des Benutzerhandbuchs je Rolle/Sparte (eine der 6
     // bestehenden Gliederungsversionen, s. OUTLINE_VERSIONS), synthetisiert
     // aus Tickets, RAG-Bibliothek, bestehendem Benutzerhandbuch-Text, Rovo
@@ -9317,6 +9374,7 @@
       rovoChapterSummaries: app.rovoChapterSummaries,
       rovoTables: app.rovoTables,
       rules: app.rules,
+      todos: todoState(),
       editoVersionKey: app.editoVersionKey,
       editoChapters: app.editoChapters,
       subchapterDrafts: app.subchapterDrafts,
@@ -9430,6 +9488,7 @@
     app.rovoChapterSummaries = (data.rovoChapterSummaries && typeof data.rovoChapterSummaries === "object") ? data.rovoChapterSummaries : {};
     app.rovoTables = data.rovoTables || [];
     app.rules = rulesNormalize(data.rules);
+    app.todos = todoNormalize(data.todos);
     if (typeof data.editoVersionKey === "string") app.editoVersionKey = data.editoVersionKey;
     if (data.editoChapters && typeof data.editoChapters === "object") app.editoChapters = data.editoChapters;
     if (data.subchapterDrafts && typeof data.subchapterDrafts === "object") app.subchapterDrafts = data.subchapterDrafts;
@@ -31211,6 +31270,7 @@
     { label: "Bilder", view: "bilder", unit: "Bilder", fields: ["uploadedImages", "generatedImages", "cvSettings"], items: function (d) { return dashCount(d.uploadedImages) + dashCount(d.generatedImages); } },
     { label: "Tabelle", view: "tabellen", unit: "Tabellen", fields: ["rovoTables"], items: function (d) { return dashCount(d.rovoTables); } },
     { label: "Regelwerk", view: "regelwerk", unit: "Regeln", fields: ["rules"], items: function (d) { return dashCount(d.rules && d.rules.items); } },
+    { label: "To-do", view: "todo", unit: "Aufgaben", fields: ["todos"], items: function (d) { return dashCount(d.todos && d.todos.items); } },
     { label: "Glossar, Synonyme, Abkürzungen", view: "glossar", unit: "Begriffe", fields: ["labels", "synonyms", "glossaryTranslations", "abbrevTranslations", "extracted", "lexAuto"], items: function (d) { return dashCount(d.labels) + dashCount(d.synonyms) + dashCount(d.glossaryTranslations) + dashCount(d.abbrevTranslations); } },
     { label: "Einstellungen & Protokoll", view: "einstellungen", unit: "Protokolleinträge", fields: ["log", "ragPrompts", "languageStyle", "negativeWordsRaw", "view", "sessionFileFormat", "savedAt", "appVersion"], items: function (d) { return dashCount(d.log); } }
   ];
@@ -37776,6 +37836,149 @@
     Object.keys(app.editoChapters || {}).forEach(add);
     return out.slice(0, 400);
   }
+
+  // ===================== v2.200: Register To-do (Aufgaben + Aktivitätenliste) =====================
+  var TODO_STATUSES = ["offen", "in Arbeit", "erledigt", "zurückgestellt"];
+  var TODO_CATEGORIES = ["Prüfung", "Entscheidung", "Entwicklung", "Test", "Sonstiges"];
+  function todoToday() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function todoDateLabel(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || "")); return m ? parseInt(m[3], 10) + "." + parseInt(m[2], 10) + "." + m[1] : "–"; }
+  // Vorbelegung: offene Punkte und die zuletzt erledigten Entwicklungsschritte (Stand v2.199)
+  function todoSeed() {
+    var rows = [
+      ["Praxistest mit echten Daten", "FINAL-Ablauf links, Bilder mit Claude zuordnen, Original vs. finales Dokument, automatische Begriffe/Übersetzungen, Blättern, Markt-Filter.", "Test", "Du", "offen", "2026-12-01", "", ""],
+      ["Word-, PDF- und PowerPoint-Ausgabe in Office prüfen", "Besonders die neu eingefügten Bilder (Register-Bilder, Prozessbilder) im Gesamtdokument.", "Prüfung", "Du", "offen", "2026-12-01", "", ""],
+      ["Qualität der Claude-Übersetzungen und Bildvorschläge beurteilen", "Die Tests nutzen einen simulierten Claude – die echte Qualität zeigt sich nur in der App.", "Prüfung", "Du", "offen", "2026-12-01", "", ""],
+      ["Entscheidung: Markt auch in den Gliederungs-Versionen (Editor/VARIANTE)?", "Bisher kombinieren die Versionen Rolle × Sparte; Markt als dritte Dimension würde die Versionen vervielfachen.", "Entscheidung", "Du", "offen", "2026-12-01", "", ""],
+      ["Entscheidung: Bilder an Claude senden erlauben?", "Ohne diese Berechtigung der App arbeitet die Bild-Zuordnung in FINAL nur mit Text (Dateiname, Beschreibung, OCR).", "Entscheidung", "Du", "offen", "2026-12-01", "", ""],
+      ["Vorschaubild für die App-Karte setzen (optional)", "Über das Teilen-Menü der App.", "Sonstiges", "Du", "zurückgestellt", "2026-12-01", "", ""],
+      ["v2.186: FINAL – Ablaufleiste, Bilder aus dem Register, Original vs. finales Dokument", "", "Entwicklung", "Claude", "erledigt", "2026-11-08", "", "2026-11-08"],
+      ["v2.187–2.189: Glossar, Synonyme, Abkürzungen automatisch erweitern und befüllen", "", "Entwicklung", "Claude", "erledigt", "2026-11-08", "", "2026-11-08"],
+      ["v2.190: Bilder mit Claude zuordnen, Prozessbilder übernehmen", "", "Entwicklung", "Claude", "erledigt", "2026-11-08", "", "2026-11-08"],
+      ["v2.191: Handy-Ansicht ohne seitliches Scrollen", "", "Entwicklung", "Claude", "erledigt", "2026-11-08", "", "2026-11-08"],
+      ["v2.193: Blätterfunktion, offene Begriffe übersetzen", "", "Entwicklung", "Claude", "erledigt", "2026-11-08", "", "2026-11-08"],
+      ["v2.195: Mermaid-Prozessbilder in FINAL", "", "Entwicklung", "Claude", "erledigt", "2026-11-18", "", "2026-11-18"],
+      ["v2.196: Markt als eigene Achse wie Sparte", "", "Entwicklung", "Claude", "erledigt", "2026-11-18", "", "2026-11-18"],
+      ["v2.197: Claude-Ergänzung nach Fehlern wiederholen", "", "Entwicklung", "Claude", "erledigt", "2026-11-25", "", "2026-11-25"],
+      ["v2.198: FINAL auf dem Desktop ohne seitliches Scrollen", "", "Entwicklung", "Claude", "erledigt", "2026-11-26", "", "2026-11-26"],
+      ["v2.199: 5 Korrekturen aus dem Code-Review", "", "Entwicklung", "Claude", "erledigt", "2026-12-01", "", "2026-12-01"]
+    ];
+    return rows.map(function (r, i) { return { id: i + 1, title: r[0], detail: r[1], category: r[2], owner: r[3], status: r[4], created: r[5], due: r[6], done: r[7] }; });
+  }
+  function todoNormalize(d) {
+    if (!d || typeof d !== "object" || !Array.isArray(d.items)) { var seed = todoSeed(); return { items: seed, nextId: seed.length + 1 }; }
+    var iso = function (v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : ""; };
+    var items = d.items.filter(function (t) { return t && typeof t.title === "string" && t.title.trim(); }).map(function (t, i) {
+      return { id: typeof t.id === "number" ? t.id : i + 1, title: t.title.trim(), detail: typeof t.detail === "string" ? t.detail : "",
+        category: TODO_CATEGORIES.indexOf(t.category) !== -1 ? t.category : "Sonstiges", owner: typeof t.owner === "string" ? t.owner : "",
+        status: TODO_STATUSES.indexOf(t.status) !== -1 ? t.status : "offen", created: iso(t.created) || todoToday(), due: iso(t.due), done: iso(t.done) };
+    });
+    var maxId = items.reduce(function (m, t) { return Math.max(m, t.id); }, 0);
+    return { items: items, nextId: Math.max(typeof d.nextId === "number" ? d.nextId : 1, maxId + 1) };
+  }
+  function todoState() { if (!app.todos || !Array.isArray(app.todos.items)) app.todos = todoNormalize(app.todos); return app.todos; }
+  var todoEditId = null;
+  function todoSorted(items) {
+    var rank = { "in Arbeit": 0, "offen": 1, "zurückgestellt": 2, "erledigt": 3 };
+    return items.slice().sort(function (a, b) {
+      if (a.status === "erledigt" && b.status === "erledigt") return (b.done || "").localeCompare(a.done || "") || b.id - a.id; // Aktivitätenliste: neueste zuerst
+      return rank[a.status] - rank[b.status] || ((a.due || "9999") ).localeCompare(b.due || "9999") || a.id - b.id;
+    });
+  }
+  function renderTodos() {
+    if (!els.todoTbody) return;
+    var st = todoState(), today = todoToday(), filter = els.todoFilterSelect.value || "open", owner = els.todoOwnerFilter.value;
+    var counts = {}; TODO_STATUSES.forEach(function (x) { counts[x] = 0; });
+    st.items.forEach(function (t) { counts[t.status]++; });
+    var overdue = st.items.filter(function (t) { return t.status !== "erledigt" && t.status !== "zurückgestellt" && t.due && t.due < today; }).length;
+    els.todoChips.innerHTML = '<span class="todo-chip"><b>' + counts["offen"] + "</b>offen</span>" + '<span class="todo-chip"><b>' + counts["in Arbeit"] + "</b>in Arbeit</span>" +
+      '<span class="todo-chip"><b>' + counts["zurückgestellt"] + "</b>zurückgestellt</span>" + '<span class="todo-chip"><b>' + counts["erledigt"] + "</b>erledigt</span>" +
+      (overdue ? '<span class="todo-chip" style="border-color:var(--blocked); color:var(--blocked);"><b>' + overdue + "</b>überfällig</span>" : "");
+    var owners = dedupeStrings(st.items.map(function (t) { return t.owner; }).filter(Boolean));
+    els.todoOwnerFilter.innerHTML = '<option value="">alle</option>' + owners.map(function (o) { return '<option value="' + escapeHtml(o) + '"' + (o === owner ? " selected" : "") + ">" + escapeHtml(o) + "</option>"; }).join("");
+    if (owner && owners.indexOf(owner) === -1) owner = "";
+    els.todoOwnerList.innerHTML = owners.map(function (o) { return '<option value="' + escapeHtml(o) + '">'; }).join("");
+    if (!els.todoCategorySelect.options.length) els.todoCategorySelect.innerHTML = TODO_CATEGORIES.map(function (c) { return '<option value="' + c + '">' + c + "</option>"; }).join("");
+    var rows = todoSorted(st.items.filter(function (t) {
+      var okStatus = filter === "all" || (filter === "open" && (t.status === "offen" || t.status === "in Arbeit")) || (filter === "done" && t.status === "erledigt") || (filter === "later" && t.status === "zurückgestellt");
+      return okStatus && (!owner || t.owner === owner);
+    }));
+    els.todoEmpty.hidden = rows.length > 0;
+    els.todoCountNote.textContent = rows.length + " von " + st.items.length + " Einträgen";
+    els.todoTbody.innerHTML = rows.map(function (t) {
+      var over = t.status !== "erledigt" && t.status !== "zurückgestellt" && t.due && t.due < today;
+      return '<tr data-todo-id="' + t.id + '" class="' + (t.status === "erledigt" ? "todo-done" : "") + (over ? " todo-overdue" : "") + '">' +
+        '<td><select data-todo-status aria-label="Status">' + TODO_STATUSES.map(function (x) { return '<option value="' + x + '"' + (x === t.status ? " selected" : "") + ">" + x + "</option>"; }).join("") + "</select></td>" +
+        '<td><div class="todo-title">' + escapeHtml(t.title) + "</div>" + (t.detail ? '<div class="todo-detail">' + escapeHtml(t.detail) + "</div>" : "") + "</td>" +
+        "<td>" + escapeHtml(t.category) + "</td><td>" + escapeHtml(t.owner || "–") + "</td>" +
+        '<td class="mono" style="white-space:nowrap;">' + todoDateLabel(t.created) + "</td>" +
+        '<td><input type="date" data-todo-due value="' + escapeHtml(t.due) + '" aria-label="Fällig am"' + (over ? ' title="überfällig"' : "") + "></td>" +
+        '<td class="mono" style="white-space:nowrap;">' + todoDateLabel(t.done) + "</td>" +
+        '<td><div class="final-row-actions"><button class="btn ghost btn-tiny" type="button" data-todo-edit>Bearbeiten</button><button class="btn ghost btn-tiny final-btn-danger" type="button" data-todo-delete>Löschen</button></div></td></tr>';
+    }).join("");
+    if (typeof scheduleNavRefresh === "function") scheduleNavRefresh();
+  }
+  function todoById(id) { return todoState().items.filter(function (t) { return t.id === id; })[0] || null; }
+  function todoResetForm() {
+    todoEditId = null;
+    els.todoTitleInput.value = ""; els.todoDetailInput.value = ""; els.todoDueInput.value = "";
+    els.todoFormLabel.textContent = "Neue Aufgabe"; els.todoAddBtn.textContent = "Aufgabe hinzufügen"; els.todoCancelBtn.hidden = true;
+  }
+  els.todoFilterSelect.addEventListener("change", renderTodos);
+  els.todoOwnerFilter.addEventListener("change", renderTodos);
+  els.todoTbody.addEventListener("change", function (e) {
+    var tr = e.target.closest("[data-todo-id]"), t = tr && todoById(parseInt(tr.getAttribute("data-todo-id"), 10));
+    if (!t) return;
+    if (e.target.closest("[data-todo-status]")) {
+      var old = t.status; t.status = e.target.value;
+      if (t.status === "erledigt" && old !== "erledigt") t.done = todoToday();
+      if (t.status !== "erledigt") t.done = "";
+      addLog("To-do: „" + t.title + "“ – " + old + " → " + t.status + ".");
+    } else if (e.target.closest("[data-todo-due]")) {
+      t.due = /^\d{4}-\d{2}-\d{2}$/.test(e.target.value) ? e.target.value : "";
+    }
+    renderTodos();
+  });
+  els.todoTbody.addEventListener("click", async function (e) {
+    var tr = e.target.closest("[data-todo-id]"), t = tr && todoById(parseInt(tr.getAttribute("data-todo-id"), 10));
+    if (!t) return;
+    if (e.target.closest("[data-todo-edit]")) {
+      todoEditId = t.id;
+      els.todoTitleInput.value = t.title; els.todoDetailInput.value = t.detail; els.todoDueInput.value = t.due; els.todoOwnerInput.value = t.owner;
+      els.todoCategorySelect.value = t.category;
+      els.todoFormLabel.textContent = "Aufgabe bearbeiten"; els.todoAddBtn.textContent = "Änderung speichern"; els.todoCancelBtn.hidden = false;
+      els.todoNote.textContent = "";
+      if (els.todoTitleInput.focus) els.todoTitleInput.focus();
+      return;
+    }
+    if (e.target.closest("[data-todo-delete]")) {
+      if (!(await confirmDialog("Eintrag „" + truncate(t.title, 80) + "“ löschen?", "Löschen"))) return;
+      var st = todoState();
+      st.items = st.items.filter(function (x) { return x.id !== t.id; });
+      if (todoEditId === t.id) todoResetForm();
+      addLog("To-do: „" + t.title + "“ gelöscht.");
+      renderTodos();
+    }
+  });
+  els.todoCancelBtn.addEventListener("click", function () { todoResetForm(); els.todoNote.textContent = "Bearbeiten abgebrochen."; });
+  els.todoAddBtn.addEventListener("click", function () {
+    var title = els.todoTitleInput.value.trim();
+    if (!title) { els.todoNote.textContent = "Bitte die Aufgabe eingeben."; return; }
+    var due = /^\d{4}-\d{2}-\d{2}$/.test(els.todoDueInput.value) ? els.todoDueInput.value : "";
+    var st = todoState(), t = todoEditId ? todoById(todoEditId) : null;
+    if (t) {
+      t.title = title; t.detail = els.todoDetailInput.value.trim(); t.category = els.todoCategorySelect.value || "Sonstiges"; t.owner = els.todoOwnerInput.value.trim(); t.due = due;
+      addLog("To-do: „" + title + "“ geändert.");
+      els.todoNote.textContent = "Geändert.";
+    } else {
+      st.items.push({ id: st.nextId++, title: title, detail: els.todoDetailInput.value.trim(), category: els.todoCategorySelect.value || "Sonstiges", owner: els.todoOwnerInput.value.trim(),
+        status: "offen", created: todoToday(), due: due, done: "" });
+      addLog("To-do: Aufgabe „" + title + "“ angelegt.");
+      els.todoNote.textContent = "Aufgabe angelegt.";
+      if (els.todoFilterSelect.value === "done" || els.todoFilterSelect.value === "later") els.todoFilterSelect.value = "open";
+    }
+    todoResetForm();
+    renderTodos();
+  });
   function renderRules() {
     if (!els.rulesScopeSelect) return;
     var prevScope = els.rulesScopeSelect.value, prevKind = els.rulesKindSelect.value || "ai";
@@ -38444,6 +38647,7 @@
     if (name === "rovoknowledge") renderRovoEntries();
     if (name === "rovosummary") renderRovoSummary();
     if (name === "final") renderFinal();
+    if (name === "todo") renderTodos();
     if (name === "mitteilungen") renderNotesOverview();
     if (name === "variante") { renderVariante(); renderVrev(); }
     if (name === "crossx") renderCrossx();
@@ -38477,6 +38681,7 @@
   var NAV_GROUPS = ["Input", "Operation", "Output"];
   // Neue Funktionen (Label "Neu" mit Hinweis)
   var NAV_NEW = {
+    todo: "Neu in v2.200: To-do – offene Aufgaben und Aktivitätenliste mit Status und Datum",
     regelwerk: "Neu in v2.176: Regelwerk – allgemeine und Kapitel-Regeln (KI-Regeln für die Erzeugung, feste Prüfungen in FINAL, Editor, Unterkapitel und Dokument-Review)",
     einstellungen: "Neu in v2.171: Selbsttest der Umgebung (Bibliotheken, OpenCV, Texterkennung, KI, Browser-Speicher, Downloads)",
     bilder: "Neu in v2.153–2.162: Bildverarbeitung mit OpenCV (Schärfe, Kontrast, leere Ränder, sehr ähnliche Bilder, OCR-Vorverarbeitung); Speicher sparen; sehr ähnliche Bilder bereinigen; Prüfung beim Hochladen",
@@ -38489,6 +38694,7 @@
   function navTxt(id) { var e = document.getElementById(id), t = e ? e.textContent.trim() : ""; return t && !/^Noch kein/.test(t) ? 1 : 0; }
   // Anzahl Eintraege je Register (null = keine sinnvolle Zahl)
   var NAV_COUNT = {
+    todo: function () { return todoState().items.filter(function (t) { return t.status !== "erledigt"; }).length; },
     dashboard: function () { return app.tickets.length; },
     "import": function () { return app.tickets.length; },
     dateiverwaltung: function () { return (app.imports || []).length; },
@@ -38559,6 +38765,7 @@
     function sep(text, cls, group, html) { var li = document.createElement("li"); li.className = cls; if (group) li.setAttribute("data-nav-group", group); if (html) li.innerHTML = html; else li.textContent = text; frag.appendChild(li); return li; }
     sep("Übersicht", "nav-sep");
     addItem("dashboard");
+    addItem("todo");
     NAV_GROUPS.forEach(function (g) {
       var head = document.createElement("li");
       head.className = "nav-group";
