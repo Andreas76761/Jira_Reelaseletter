@@ -1582,7 +1582,9 @@ Claude-Artifact-Laufzeit (`window.claude`-API, "downloads"-Capability)
 vorhanden, läuft der Download über deren Speichern-Dialog. Fehlt sie, fällt
 die App auf einen normalen Browser-Download (Blob + `<a download>`) zurück.
 Einzige Einschränkung: In einem eingebetteten `<iframe>` ohne
-`allow-downloads` kann der Browser den Download blockieren.
+`allow-downloads` verwirft der Browser den Download still – die App meldet
+trotzdem „Export fertig“. Die App direkt im Browser öffnen, nicht in einer
+eingebetteten Vorschau.
 
 **Eingebettete Ausgangsdaten:** `data/tickets.json` ist bewusst leer
 (`[]`) – die veröffentlichte App startet mit **0 eingebetteten
@@ -1643,9 +1645,18 @@ npm install
 npm test                               # führt alle *_test.js aus (siehe unten: parallel)
 ```
 
+**Hinweis zu `canvas`:** Der Bild-Test (`bilder_upload_test.js`) braucht das
+native Paket `canvas`, weil JSDOM ohne dieses Paket keine Bilder lädt. Dafür
+muss `npm install` **ohne** `--ignore-scripts` laufen, damit das Paket
+gebaut wird. Fehlt es, bricht der Test mit einer entsprechenden Meldung ab.
+
 Jede Testdatei ist ein eigenständiges Skript (kein Test-Framework wie
 Jest nötig) und lässt sich auch einzeln ausführen, z. B.
-`node webapp/tests/rag_test.js`. Die Tests decken u. a. Import/Merge/
+`node webapp/tests/rag_test.js`.
+Zwei Tests sind besonders wichtig: `download_fallback_test.js` prüft den Export
+ohne Claude-Laufzeit (Browser-Download über Blob), `template_hint_test.js`
+prüft den Vorlagen-Hinweis und dass die gebaute Datei ohne Laufzeitfehler
+startet. Die Tests decken u. a. Import/Merge/
 Duplikaterkennung, alle sieben Verarbeitung-Jobs (inkl. der KI-gestützten
 RAG-Funktion, dort mit einer gemockten `sample`-Capability), die vier
 Dokument-Generatoren samt XLSX/DOCX/PDF-Export, die 5

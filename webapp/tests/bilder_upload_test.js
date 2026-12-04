@@ -3,6 +3,11 @@ const path = require("path");
 const BUILD_HTML = path.join(__dirname, "..", "ticket_cockpit.build.html");
 const FIXTURES = path.join(__dirname, "fixtures");
 const { JSDOM, VirtualConsole } = require("jsdom");
+// JSDOM laedt Bilder nur mit dem nativen Paket "canvas" (onload feuert sonst
+// nie). Ohne Paket schlagen die Metadaten-Checks unten fehl - mit klarer Meldung.
+try { require("canvas"); } catch (e) {
+  console.error("HINWEIS: Paket 'canvas' laedt nicht (" + String(e.message).split("\n")[0] + "). Im Verzeichnis webapp/tests ohne --ignore-scripts 'npm install' ausfuehren.");
+}
 
 const fragment = fs.readFileSync(BUILD_HTML, "utf-8");
 const full = `<!doctype html><html><head><meta charset="utf-8"></head><body>${fragment}</body></html>`;
