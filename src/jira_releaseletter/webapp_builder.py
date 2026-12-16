@@ -3,11 +3,9 @@ aktuellen bereinigten Ticketdaten (data/tickets.json) zu einer
 eigenständigen HTML-Datei.
 
 Die Web-App läuft vollständig im Browser (Parsing/Bereinigung neuer
-Exporte, Suche/Filter). Der Datei-Download (einzelnes Ticket / ZIP-Archiv)
-nutzt die "downloads"-Capability der Claude-Artifact-Laufzeit und
-funktioniert daher nur, wenn die Datei als Claude-Artifact veröffentlicht
-ist - beim direkten Öffnen im Browser lokal funktionieren Ansicht,
-Suche und Filter, aber keine Downloads.
+Exporte, Suche/Filter, Exporte). Downloads nutzen die "downloads"-
+Capability der Claude-Artifact-Laufzeit, falls vorhanden; ohne sie fällt
+die App auf einen Browser-Download (Blob + <a download>) zurück.
 """
 
 from __future__ import annotations

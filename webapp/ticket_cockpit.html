@@ -8938,14 +8938,45 @@
     showToast._t = setTimeout(function () { els.toast.classList.remove("show"); }, 4200);
   }
 
+  // Speichert eine Datei. Mit der Claude-Artifact-Laufzeit ("downloads"-
+  // Capability) läuft der Speichervorgang über deren Dialog. Ohne diese
+  // Laufzeit (lokal geöffnete App, Build-Datei im Browser) fällt die Funktion
+  // auf einen normalen Browser-Download über Blob + <a download> zurück.
+  var DOWNLOAD_MIME_BY_EXT = {
+    md: "text/markdown", txt: "text/plain", json: "application/json", csv: "text/csv",
+    html: "text/html", svg: "image/svg+xml", png: "image/png", zip: "application/zip",
+    pdf: "application/pdf",
+    docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  };
+  function downloadBlobFallback(filename, data) {
+    var blob = data instanceof Blob ? data : new Blob([data], { type: DOWNLOAD_MIME_BY_EXT[(filename.split(".").pop() || "").toLowerCase()] || "application/octet-stream" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.rel = "noopener";
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
+  }
   async function saveOrWarn(filename, data) {
-    if (!downloadsApi) { showToast("Nicht verfügbar", "Download-Funktion in dieser Ansicht nicht verfügbar.", true); return false; }
+    if (downloadsApi) {
+      try {
+        await downloadsApi.save({ filename: filename, data: data });
+        return true;
+      } catch (err) {
+        if (err && err.code === "declined") return false;
+        showToast("Fehlgeschlagen", (err && err.message) || "Unbekannter Fehler beim Speichern.", true);
+        return false;
+      }
+    }
     try {
-      await downloadsApi.save({ filename: filename, data: data });
+      downloadBlobFallback(filename, data);
       return true;
     } catch (err) {
-      if (err && err.code === "declined") return false;
-      showToast("Fehlgeschlagen", (err && err.message) || "Unbekannter Fehler beim Speichern.", true);
+      showToast("Fehlgeschlagen", (err && err.message) || "Download im Browser nicht möglich.", true);
       return false;
     }
   }
