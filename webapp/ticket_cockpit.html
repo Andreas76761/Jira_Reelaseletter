@@ -4434,6 +4434,22 @@
   }
 ]</script>
 <script>
+/* Hinweis, wenn die Vorlage direkt geoeffnet wird (Platzhalter nicht ersetzt).
+   Die App selbst laeuft dann nicht; dieses Skript zeigt nur eine Anleitung. */
+(function () {
+  var el = document.getElementById("test-results-data");
+  if (!el || el.textContent.trim() !== "__TEST_" + "RESULTS__") return; // Literal absichtlich geteilt: der Build ersetzt jedes Vorkommen
+  document.addEventListener("DOMContentLoaded", function () {
+    var d = document.createElement("div");
+    d.setAttribute("role", "alert");
+    d.style.cssText = "position:fixed;inset:0;background:#fff;color:#111;font:16px/1.5 system-ui,sans-serif;padding:32px;z-index:99999;overflow:auto";
+    d.innerHTML = "<h2 style='margin-top:0'>Dies ist die Vorlage, keine lauffähige App</h2>" +
+      "<p>Die Datei <code>webapp/ticket_cockpit.html</code> enthält nur Platzhalter. Bitte zuerst <code>jira-releaseletter build-webapp</code> ausführen und die erzeugte Datei <code>webapp/ticket_cockpit.build.html</code> öffnen.</p>";
+    document.body.appendChild(d);
+  });
+})();
+</script>
+<script>
 (function () {
   "use strict";
 

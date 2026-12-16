@@ -181,7 +181,8 @@ def cmd_build_webapp(args: argparse.Namespace) -> int:
     data_store = Path(args.data_store)
     if not data_store.exists():
         print(
-            f"Keine Ticket-Daten gefunden ({data_store}). Zuerst 'import' ausführen.",
+            f"Keine Ticket-Daten gefunden ({data_store}). Entweder zuerst 'import' "
+            "ausführen oder die Datei mit dem Inhalt [] anlegen (leerer Stand).",
             file=sys.stderr,
         )
         return 1
