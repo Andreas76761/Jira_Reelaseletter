@@ -13,7 +13,7 @@ vc.on("jsdomError", (e) => { if (!String(e.message).match(/jszip|jspdf|tesseract
 // Kein window.claude ueberhaupt (wie beim lokalen Oeffnen der .build.html-Datei
 // ohne Claude-Artifact-Laufzeit) - haeufigster Fall beim Testen/lokalen Oeffnen.
 const dom = new JSDOM(full, {
-  runScripts: "dangerously", resources: "usable", pretendToBeVisual: true, url: "https://example.com/t", virtualConsole: vc,
+  runScripts: "dangerously", resources: require("./offline_loader").offlineResources(), pretendToBeVisual: true, url: "https://example.com/t", virtualConsole: vc,
 });
 dom.window.JSZip = function () {};
 dom.window.jspdf = { jsPDF: function () {} };

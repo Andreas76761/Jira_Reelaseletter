@@ -3,6 +3,11 @@ const path = require("path");
 const BUILD_HTML = path.join(__dirname, "..", "ticket_cockpit.build.html");
 const FIXTURES = path.join(__dirname, "fixtures");
 const { JSDOM, VirtualConsole } = require("jsdom");
+// JSDOM laedt Bilder nur mit dem nativen Paket "canvas" (onload feuert sonst
+// nie). Ohne Paket schlagen die Metadaten-Checks unten fehl - mit klarer Meldung.
+try { require("canvas"); } catch (e) {
+  console.error("HINWEIS: Paket 'canvas' laedt nicht (" + String(e.message).split("\n")[0] + "). Im Verzeichnis webapp/tests ohne --ignore-scripts 'npm install' ausfuehren.");
+}
 
 const fragment = fs.readFileSync(BUILD_HTML, "utf-8");
 const full = `<!doctype html><html><head><meta charset="utf-8"></head><body>${fragment}</body></html>`;
@@ -11,7 +16,7 @@ const vc = new VirtualConsole();
 vc.on("jsdomError", (e) => { if (!String(e.message).match(/jszip|jspdf|tesseract|pdf\.js|pdf\.worker/i)) errors.push(e.message); });
 
 const dom = new JSDOM(full, {
-  runScripts: "dangerously", resources: "usable", pretendToBeVisual: true, url: "https://example.com/t", virtualConsole: vc,
+  runScripts: "dangerously", resources: require("./offline_loader").offlineResources(), pretendToBeVisual: true, url: "https://example.com/t", virtualConsole: vc,
   beforeParse(window) {
     window.Tesseract = {
       recognize: function (dataUrl, lang) {

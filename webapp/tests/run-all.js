@@ -15,7 +15,12 @@
 const fs = require("fs");
 const path = require("path");
 const os = require("os");
-const { spawn } = require("child_process");
+const { spawn, spawnSync } = require("child_process");
+
+// test_dashboard_test.js prueft die Testergebnisse, die build-webapp in die App
+// einbettet. Deshalb laeuft sie NACH dem Hauptlauf: Ergebnisse schreiben, neu
+// bauen, dann pruefen.
+const DASHBOARD_TEST = "test_dashboard_test.js";
 
 const buildHtml = path.join(__dirname, "..", "ticket_cockpit.build.html");
 if (!fs.existsSync(buildHtml)) {
@@ -25,7 +30,7 @@ if (!fs.existsSync(buildHtml)) {
 }
 
 const files = fs.readdirSync(__dirname)
-  .filter((f) => f.endsWith("_test.js"))
+  .filter((f) => f.endsWith("_test.js") && f !== DASHBOARD_TEST)
   .sort();
 
 // Anzahl gleichzeitig laufender Testdateien. Standard: CPU-Kernzahl (min. 2,
@@ -120,7 +125,7 @@ const OPTIMIZATIONS = [
   const checksTotal = results.reduce((s, r) => s + r.checks.length, 0);
   const checksPassed = results.reduce((s, r) => s + r.checks.filter((c) => c.ok).length, 0);
 
-  console.log("\n" + (files.length - failedFiles.length) + "/" + files.length + " Testdateien bestanden.");
+  console.log("\n" + (files.length - failedFiles.length) + "/" + files.length + " Testdateien bestanden (ohne Testdashboard, siehe Nachlauf).");
   console.log("Wanduhrzeit gesamt: " + (wallDurationMs / 1000).toFixed(1) + "s (Summe Einzeldauern: " + (totalDurationMs / 1000).toFixed(1) + "s, Parallelitaet: " + concurrency + ")");
 
   const report = {
@@ -148,8 +153,22 @@ const OPTIMIZATIONS = [
   fs.writeFileSync(path.join(__dirname, "test-results.json"), JSON.stringify(report, null, 2));
   console.log("Bericht geschrieben: " + path.join(__dirname, "test-results.json"));
 
-  if (failedFiles.length) {
-    console.error("FEHLGESCHLAGEN: " + failedFiles.map((f) => f.name).join(", "));
+  // Nachlauf: App mit den eben geschriebenen Testergebnissen neu bauen und das
+  // Testdashboard pruefen.
+  const projectRoot = path.join(__dirname, "..", "..");
+  const rebuild = spawnSync("jira-releaseletter", ["build-webapp"], { cwd: projectRoot, stdio: "inherit" });
+  let dashboardFailed = false;
+  if (rebuild.status !== 0) {
+    console.error("Neu-Build fehlgeschlagen (jira-releaseletter build-webapp): Testdashboard nicht geprueft.");
+    dashboardFailed = true;
+  } else {
+    const dash = spawnSync(process.execPath, [path.join(__dirname, DASHBOARD_TEST)], { cwd: __dirname, stdio: "inherit" });
+    dashboardFailed = dash.status !== 0;
+  }
+
+  const allFailed = failedFiles.map((f) => f.name).concat(dashboardFailed ? [DASHBOARD_TEST] : []);
+  if (allFailed.length) {
+    console.error("FEHLGESCHLAGEN: " + allFailed.join(", "));
     process.exit(1);
   }
   console.log("ALLE TESTS BESTANDEN.");

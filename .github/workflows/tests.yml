@@ -1,0 +1,49 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  python:
+    name: Python-Tests (CLI)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installieren
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e . pytest
+      - name: pytest
+        run: pytest -q
+
+  webapp:
+    name: Web-App-Tests (JavaScript)
+    runs-on: ubuntu-latest
+    needs: python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: CLI installieren
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+      - name: Build der App (leerer Ticket-Stand)
+        run: |
+          mkdir -p data
+          echo "[]" > data/tickets.json
+          jira-releaseletter build-webapp
+      - name: Test-Abhängigkeiten installieren (inkl. canvas, native Build)
+        working-directory: webapp/tests
+        run: npm install
+      - name: Tests ausführen
+        working-directory: webapp/tests
+        run: npm test
