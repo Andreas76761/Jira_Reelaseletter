@@ -20,7 +20,7 @@ vc.on("jsdomError", (e) => {
 const savedFiles = [];
 
 const dom = new JSDOM(full, {
-  runScripts: "dangerously", resources: "usable", pretendToBeVisual: true,
+  runScripts: "dangerously", resources: require("./offline_loader").offlineResources(), pretendToBeVisual: true,
   url: "https://example.com/artifact-test", virtualConsole: vc,
   beforeParse(window) {
     window.JSZip = JSZipNode;

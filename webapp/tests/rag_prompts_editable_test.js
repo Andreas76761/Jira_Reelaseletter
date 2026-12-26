@@ -22,7 +22,7 @@ let sampleImpl = async (input, opts) => {
 };
 const savedFiles = [];
 const dom = new JSDOM(full, {
-  runScripts: "dangerously", resources: "usable", pretendToBeVisual: true, url: "https://example.com/t", virtualConsole: vc,
+  runScripts: "dangerously", resources: require("./offline_loader").offlineResources(), pretendToBeVisual: true, url: "https://example.com/t", virtualConsole: vc,
   beforeParse(window) {
     window.JSZip = function () {};
     window.jspdf = { jsPDF: function () {} };

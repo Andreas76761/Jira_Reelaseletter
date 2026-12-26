@@ -24,7 +24,7 @@ vc.on("jsdomError", (e) => { if (!String(e.message).match(/jszip|jspdf|tesseract
 let sampleImpl = async () => ({ text: "Kapitel-Fließtext für Massenverarbeitung-Test.", truncated: false, modelTierApplied: "default" });
 const savedFiles = [];
 const dom = new JSDOM(full, {
-  runScripts: "dangerously", resources: "usable", pretendToBeVisual: true, url: "https://example.com/t", virtualConsole: vc,
+  runScripts: "dangerously", resources: require("./offline_loader").offlineResources(), pretendToBeVisual: true, url: "https://example.com/t", virtualConsole: vc,
   beforeParse(window) {
     window.JSZip = JSZipNode;
     window.jspdf = { jsPDF: function () {} };

@@ -17,7 +17,7 @@ function load(file) {
     errors.push(msg.split("\n")[0]);
   });
   const dom = new JSDOM(html, {
-    runScripts: "dangerously", resources: "usable", pretendToBeVisual: true,
+    runScripts: "dangerously", resources: require("./offline_loader").offlineResources(), pretendToBeVisual: true,
     url: "https://example.com/template-hint", virtualConsole: vc,
     beforeParse(window) { window.JSZip = require("jszip"); },
   });

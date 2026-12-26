@@ -27,7 +27,7 @@ let sampleImpl = async (input) => {
   return { text: "RAG-Zusammenfassung-fuer-Referenztest.", truncated: false, modelTierApplied: "default" };
 };
 const dom = new JSDOM(full, {
-  runScripts: "dangerously", resources: "usable", pretendToBeVisual: true, url: "https://example.com/t", virtualConsole: vc,
+  runScripts: "dangerously", resources: require("./offline_loader").offlineResources(), pretendToBeVisual: true, url: "https://example.com/t", virtualConsole: vc,
   beforeParse(window) {
     window.JSZip = function () {};
     window.jspdf = { jsPDF: function () {} };
